@@ -1,0 +1,108 @@
+@page
+@model University.Web.Pages.StatisticsModel
+@{
+    ViewData["Title"] = "الإحصائيات التحليلية";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold text-dark"><i class="bi bi-graph-up-arrow text-primary me-2"></i> لوحة الإحصائيات</h2>
+        <span class="badge bg-light text-dark p-2 border">تحديث مباشر: @DateTime.Now.ToString("HH:mm")</span>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm rounded-4 p-3 border-start border-4 border-primary">
+                <div class="d-flex align-items-center">
+                    <div class="bg-primary bg-opacity-10 p-3 rounded-circle me-3">
+                        <i class="bi bi-files text-primary fs-3"></i>
+                    </div>
+                    <div>
+                        <h6 class="text-muted mb-1">إجمالي الطلبات</h6>
+                        <h3 class="fw-bold mb-0">@Model.TotalRequests</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm rounded-4 p-3 border-start border-4 border-warning">
+                <div class="d-flex align-items-center">
+                    <div class="bg-warning bg-opacity-10 p-3 rounded-circle me-3">
+                        <i class="bi bi-clock-history text-warning fs-3"></i>
+                    </div>
+                    <div>
+                        <h6 class="text-muted mb-1">بانتظار المراجعة</h6>
+                        <h3 class="fw-bold mb-0">@Model.PendingRequests</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm rounded-4 p-3 border-start border-4 border-success">
+                <div class="d-flex align-items-center">
+                    <div class="bg-success bg-opacity-10 p-3 rounded-circle me-3">
+                        <i class="bi bi-check2-all text-success fs-3"></i>
+                    </div>
+                    <div>
+                        <h6 class="text-muted mb-1">طلبات مكتملة</h6>
+                        <h3 class="fw-bold mb-0">@Model.CompletedRequests</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-4 p-4">
+                <h5 class="fw-bold mb-4">نشاط الطلبات (آخر 7 أيام)</h5>
+                <canvas id="dailyChart" style="max-height: 350px;"></canvas>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+                <h5 class="fw-bold mb-4">توزيع الحالات</h5>
+                <canvas id="statusChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // 1. الرسم البياني اليومي (Line Chart)
+        const dailyCtx = document.getElementById('dailyChart').getContext('2d');
+        new Chart(dailyCtx, {
+            type: 'line',
+            data: {
+                labels: @Html.Raw(Json.Serialize(Model.DailyLabels)),
+                datasets: [{
+                    label: 'عدد الطلبات',
+                    data: @Html.Raw(Json.Serialize(Model.DailyCounts)),
+                    borderColor: '#4361ee',
+                    backgroundColor: 'rgba(67, 97, 238, 0.1)',
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 5
+                }]
+            },
+            options: { responsive: true, plugins: { legend: { display: false } } }
+        });
+
+        // 2. رسم توزيع الحالات (Doughnut Chart)
+        const statusCtx = document.getElementById('statusChart').getContext('2d');
+        new Chart(statusCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['مكتمل', 'معلق'],
+                datasets: [{
+                    data: [@Model.CompletedRequests, @Model.PendingRequests],
+                    backgroundColor: ['#198754', '#ffc107'],
+                    borderWidth: 0
+                }]
+            },
+            options: { cutout: '70%', plugins: { legend: { position: 'bottom' } } }
+        });
+    </script>
+}

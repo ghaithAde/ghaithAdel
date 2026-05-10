@@ -1,0 +1,38 @@
+@page
+@model University.Web.Pages.ApproveRequestModel
+@{
+    ViewData["Title"] = "تأكيد قبول الطلب";
+    var r = Model.RequestData;
+}
+
+<div class="page-header animate-in">
+    <div>
+        <h2><i class="bi bi-check-circle-fill text-success me-2"></i> تأكيد قبول الطلب</h2>
+        <p class="subtitle">مراجعة وتأكيد قبول الطلب</p>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="content-card animate-in" style="border-top: 4px solid var(--success);">
+            <div style="padding: 28px;">
+                <div style="background: #f8fafc; padding: 16px 20px; border-radius: 12px; margin-bottom: 24px;">
+                    <p class="mb-1"><strong>رقم الطلب:</strong> #@r.Id</p>
+                    <p class="mb-1"><strong>اسم الطالب:</strong> @r.Student?.FullName</p>
+                    <p class="mb-0"><strong>نوع الطلب:</strong> <span class="badge bg-light text-dark border">@r.RequestType</span></p>
+                </div>
+                <form method="post">
+                    <input type="hidden" name="id" value="@r.Id" />
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">ملاحظات للطالب (اختياري):</label>
+                        <textarea name="adminComment" class="form-control" rows="4" placeholder="مثلاً: تمت الموافقة بنجاح وسيتم إشعار القسم المختص..." style="border-radius: 10px;"></textarea>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <a href="/Details?id=@r.Id" class="btn btn-light px-4" style="border-radius: 10px;"><i class="bi bi-x-lg me-1"></i> إلغاء</a>
+                        <button type="submit" class="btn btn-success px-4" style="border-radius: 10px;"><i class="bi bi-check-lg me-1"></i> تأكيد القبول</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

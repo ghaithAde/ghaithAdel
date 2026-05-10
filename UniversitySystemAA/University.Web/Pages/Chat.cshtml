@@ -1,0 +1,271 @@
+@page
+@model University.Web.Pages.ChatModel
+@{
+    ViewData["Title"] = "مركز المحادثات";
+}
+
+<div class="page-header animate-in">
+    <div>
+        <h2><i class="bi bi-chat-left-text me-2"></i> مركز المحادثات المباشرة</h2>
+        <p class="subtitle">التواصل المباشر مع الطلاب</p>
+    </div>
+</div>
+
+<div class="row g-0 content-card animate-in" style="height: 78vh; overflow: hidden; border-radius: 16px;">
+    <!-- قائمة الطلاب -->
+    <div class="col-md-4 border-end bg-light d-flex flex-column" style="height: 100%;">
+        <div class="p-3 border-bottom bg-white sticky-top">
+            <h6 class="fw-bold mb-2 text-primary"><i class="bi bi-people-fill me-1"></i> الطلاب</h6>
+            <input type="text" id="searchInput" class="form-control form-control-sm rounded-pill"
+                   placeholder="بحث عن طالب..." oninput="filterStudents(this.value)">
+        </div>
+        <div class="list-group list-group-flush flex-grow-1 overflow-auto" id="studentsList">
+            @foreach (var student in Model.Students)
+            {
+                <a href="javascript:void(0)"
+                   onclick="openChat('student_@student.UniversityId','@student.FullName','@student.UniversityId')"
+                   class="list-group-item list-group-item-action p-3 border-bottom student-item"
+                   id="student-@student.UniversityId"
+                   data-name="@student.FullName">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold"
+                             style="width:42px;height:42px;font-size:1.1rem;flex-shrink:0">
+                            @student.FullName.FirstOrDefault()
+                        </div>
+                        <div class="overflow-hidden">
+                            <div class="fw-bold text-truncate">@student.FullName</div>
+                            <small class="text-muted">@student.UniversityId</small>
+                        </div>
+                    </div>
+                </a>
+            }
+            @if (!Model.Students.Any())
+            {
+                <div class="p-4 text-center text-muted">
+                    <i class="bi bi-people fs-1 d-block mb-2"></i><small>لا يوجد طلاب</small>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- منطقة الدردشة -->
+    <div class="col-md-8 d-flex flex-column bg-white" style="height: 100%;">
+        <div id="chatPlaceholder" class="m-auto text-center text-muted">
+            <i class="bi bi-chat-quote display-1 opacity-25"></i>
+            <p class="mt-3 fs-6">اختر طالباً لبدء المحادثة</p>
+            <div id="connBadge" class="mt-2"><span class="badge bg-warning text-dark">⏳ جاري الاتصال...</span></div>
+        </div>
+
+        <div id="chatInterface" class="d-none h-100 d-flex flex-column">
+            <div class="p-3 border-bottom bg-white d-flex align-items-center gap-3">
+                <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold"
+                     style="width:40px;height:40px;font-size:1.1rem;" id="chatAvatar">ط</div>
+                <div>
+                    <div class="fw-bold" id="currentChatName"></div>
+                    <small id="chatConnStatus" class="text-warning">جاري الاتصال...</small>
+                </div>
+                <div id="typingDot" class="ms-auto text-muted small d-none"><i class="bi bi-three-dots"></i> يكتب...</div>
+            </div>
+
+            <div id="messagesList" class="flex-grow-1 p-4 overflow-auto" style="background:#f1f5f9;"></div>
+
+            <div class="p-3 border-top bg-white">
+                <div class="d-flex gap-2">
+                    <input type="text" id="messageInput" class="form-control rounded-pill border-0 bg-light"
+                           placeholder="اكتب رسالتك للطالب..."
+                           onkeydown="if(event.key==='Enter')sendMsg()">
+                    <button class="btn btn-primary rounded-circle d-flex align-items-center justify-content-center"
+                            id="sendBtn" onclick="sendMsg()" style="width:46px;height:46px;flex-shrink:0;">
+                        <i class="bi bi-send-fill" id="sendIcon"></i>
+                    </button>
+                </div>
+                <div id="sendStatus" class="text-center small mt-1" style="display:none;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/lib/signalr/signalr.min.js"></script>
+    <script>
+        var currentRoom = "";
+        var currentStudentName = "";
+        var isConnected = false;
+
+        var connection = new signalR.HubConnectionBuilder()
+            .withUrl("/chatHub", {
+                transport: signalR.HttpTransportType.WebSockets | signalR.HttpTransportType.LongPolling
+            })
+            .withAutomaticReconnect([0, 1000, 3000, 5000, 10000])
+            .configureLogging(signalR.LogLevel.Warning)
+            .build();
+
+        connection.on("ReceiveMessage", function (payload) {
+            if (payload && payload.roomName === currentRoom) {
+                appendMessage(
+                    payload.isFromAdmin ? "الإدارة" : currentStudentName,
+                    payload.messageText, payload.isFromAdmin, payload.sentAt
+                );
+            }
+        });
+
+        connection.on("TypingIndicator", function (isFromAdmin, isTyping) {
+            if (!isFromAdmin) document.getElementById('typingDot').classList.toggle('d-none', !isTyping);
+        });
+
+        connection.onreconnecting(function () {
+            isConnected = false;
+            setStatus('warning', '⏳ إعادة الاتصال...');
+        });
+
+        connection.onreconnected(function () {
+            isConnected = true;
+            setStatus('success', '✅ متصل');
+            if (currentRoom) connection.invoke("JoinRoom", currentRoom);
+        });
+
+        connection.onclose(function () {
+            isConnected = false;
+            setStatus('danger', '❌ انقطع الاتصال');
+            setTimeout(startConn, 5000);
+        });
+
+        function startConn() {
+            setStatus('warning', '⏳ جاري الاتصال...');
+            connection.start()
+                .then(function () {
+                    isConnected = true;
+                    setStatus('success', '✅ متصل');
+                })
+                .catch(function (err) {
+                    isConnected = false;
+                    setStatus('danger', '❌ فشل الاتصال — إعادة المحاولة...');
+                    console.error("[SignalR]", err);
+                    setTimeout(startConn, 5000);
+                });
+        }
+
+        function setStatus(type, text) {
+            var el = document.getElementById('chatConnStatus');
+            var badge = document.getElementById('connBadge');
+            var bg = type === 'success' ? 'success' : type === 'danger' ? 'danger' : 'warning text-dark';
+            if (el) el.innerHTML = '<span class="text-' + type + '">' + text + '</span>';
+            if (badge) badge.innerHTML = '<span class="badge bg-' + bg + '">' + text + '</span>';
+        }
+
+        startConn();
+
+        async function openChat(roomName, studentName, universityId) {
+            if (currentRoom && isConnected) {
+                connection.invoke("LeaveRoom", currentRoom).catch(console.error);
+            }
+            currentRoom = roomName;
+            currentStudentName = studentName;
+
+            document.getElementById('chatPlaceholder').classList.add('d-none');
+            document.getElementById('chatInterface').classList.remove('d-none');
+            document.getElementById('currentChatName').innerText = studentName;
+            document.getElementById('chatAvatar').innerText = studentName.charAt(0);
+            document.getElementById('messagesList').innerHTML = '';
+            document.getElementById('typingDot').classList.add('d-none');
+            document.getElementById('messageInput').focus();
+
+            document.querySelectorAll('.student-item').forEach(function (el) { el.classList.remove('active'); });
+            var el = document.getElementById('student-' + universityId);
+            if (el) el.classList.add('active');
+
+            if (isConnected) connection.invoke("JoinRoom", roomName).catch(console.error);
+            loadHistory(roomName);
+        }
+
+        async function loadHistory(roomName) {
+            try {
+                var res = await fetch('/api/Chat/room/' + encodeURIComponent(roomName) + '/messages', {
+                    credentials: 'include'
+                });
+                if (!res.ok) { console.warn("[Chat] History:", res.status); return; }
+                var json = await res.json();
+                if (json.success && json.data) {
+                    json.data.forEach(function (m) {
+                        appendMessage(m.isFromAdmin ? "الإدارة" : currentStudentName,
+                            m.messageText, m.isFromAdmin, m.sentAt);
+                    });
+                }
+            } catch (e) { console.error("[Chat] loadHistory:", e); }
+        }
+
+        async function sendMsg() {
+            var msg = document.getElementById('messageInput').value.trim();
+            if (!msg || !currentRoom) return;
+
+            if (!isConnected) {
+                try {
+                    await connection.start();
+                    isConnected = true;
+                    setStatus('success', '✅ متصل');
+                    await connection.invoke("JoinRoom", currentRoom);
+                } catch (e) {
+                    showSendStatus('❌ تعذر الاتصال بالخادم', 'danger');
+                    return;
+                }
+            }
+
+            document.getElementById('messageInput').value = '';
+            document.getElementById('sendBtn').disabled = true;
+            document.getElementById('sendIcon').className = 'bi bi-hourglass-split';
+
+            try {
+                await connection.invoke("SendMessage", currentRoom, msg);
+            } catch (err) {
+                console.error("[Chat] SendMessage:", err);
+                showSendStatus('❌ فشل الإرسال', 'danger');
+                document.getElementById('messageInput').value = msg;
+            }
+
+            document.getElementById('sendBtn').disabled = false;
+            document.getElementById('sendIcon').className = 'bi bi-send-fill';
+        }
+
+        function showSendStatus(msg, type) {
+            var el = document.getElementById('sendStatus');
+            el.style.display = 'block';
+            el.className = 'text-' + type + ' small text-center mt-1';
+            el.innerText = msg;
+            setTimeout(function () { el.style.display = 'none'; }, 3000);
+        }
+
+        function filterStudents(query) {
+            document.querySelectorAll('.student-item').forEach(function (el) {
+                el.style.display = (el.getAttribute('data-name') || '').includes(query) ? '' : 'none';
+            });
+        }
+
+        function appendMessage(sender, text, isAdmin, timeStr) {
+            var list = document.getElementById('messagesList');
+            var time = '';
+            try {
+                if (timeStr) time = new Date(timeStr).toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit' });
+            } catch (e) {}
+            var div = document.createElement('div');
+            div.className = 'mb-3 d-flex ' + (isAdmin ? 'justify-content-end' : 'justify-content-start');
+            div.innerHTML =
+                '<div class="d-flex flex-column ' + (isAdmin ? 'align-items-end' : 'align-items-start') + '" style="max-width:72%">' +
+                '<div class="px-3 py-2 shadow-sm ' + (isAdmin ? 'bg-primary text-white' : 'bg-white border') + '" ' +
+                'style="border-radius:' + (isAdmin ? '18px 18px 4px 18px' : '18px 18px 18px 4px') + ';word-break:break-word">' +
+                escHtml(text) + '</div>' +
+                '<small class="text-muted mt-1" style="font-size:.72rem">' + time + '</small></div>';
+            list.appendChild(div);
+            list.scrollTop = list.scrollHeight;
+        }
+
+        function escHtml(t) {
+            return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+    </script>
+
+    <style>
+        .student-item.active { background: rgba(13,110,253,.08); border-right: 3px solid #0d6efd; }
+        .student-item:hover  { background: rgba(13,110,253,.04); }
+        #messagesList { scroll-behavior: smooth; }
+    </style>
+}

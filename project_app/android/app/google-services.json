@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "325652071725",
+    "project_id": "universitysystemaa",
+    "storage_bucket": "universitysystemaa.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:325652071725:android:852bfec2363a448a16ffa4",
+        "android_client_info": {
+          "package_name": "com.example.project_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC8vzaSDLH2Q5Vlay_O5gXsVkccBnPY55A"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,18 @@
+﻿sing System;
+using System.Collections.Generic;
+using System.Text;
+using Microsoft.EntityFrameworkCore;
+using University.Domain.Entities;
+
+namespace University.Infrastructure.Data
+{
+    public class ApplicationDbContext : DbContext
+    {
+        public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
+        {
+        }
+
+        // هنا نخبر القاعدة بإنشاء جدول للطلبات بناءً على الكلاس الذي صنعته
+        public DbSet<StudentRequest> StudentRequests { get; set; }
+    }
+}

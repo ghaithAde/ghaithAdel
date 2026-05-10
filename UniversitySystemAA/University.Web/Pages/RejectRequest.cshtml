@@ -1,0 +1,39 @@
+@page
+@model University.Web.Pages.RejectRequestModel
+@{
+    ViewData["Title"] = "تأكيد رفض الطلب";
+    var r = Model.RequestData;
+}
+
+<div class="page-header animate-in">
+    <div>
+        <h2><i class="bi bi-x-circle-fill text-danger me-2"></i> تأكيد رفض الطلب</h2>
+        <p class="subtitle">مراجعة وتأكيد رفض الطلب</p>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="content-card animate-in" style="border-top: 4px solid var(--danger);">
+            <div style="padding: 28px;">
+                <div style="background: #f8fafc; padding: 16px 20px; border-radius: 12px; margin-bottom: 24px;">
+                    <p class="mb-1"><strong>رقم الطلب:</strong> #@r.Id</p>
+                    <p class="mb-1"><strong>اسم الطالب:</strong> @r.Student?.FullName</p>
+                    <p class="mb-0"><strong>نوع الطلب:</strong> <span class="badge bg-light text-dark border">@r.RequestType</span></p>
+                </div>
+                <form method="post">
+                    <input type="hidden" name="id" value="@r.Id" />
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">سبب الرفض (مطلوب):</label>
+                        <textarea name="adminComment" class="form-control" rows="4" placeholder="مثلاً: تم رفض الطلب لعدم استيفاء الشروط..." required style="border-radius: 10px;"></textarea>
+                        <div class="form-text text-muted">سيتم إرسال سبب الرفض للطالب.</div>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <a href="/Details?id=@r.Id" class="btn btn-light px-4" style="border-radius: 10px;"><i class="bi bi-arrow-right me-1"></i> تراجع</a>
+                        <button type="submit" class="btn btn-danger px-4" style="border-radius: 10px;"><i class="bi bi-trash3-fill me-1"></i> تأكيد الرفض النهائي</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

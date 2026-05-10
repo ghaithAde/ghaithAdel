@@ -1,0 +1,172 @@
+@page
+@model University.Web.Pages.DetailsModel
+@using University.Domain.Enums
+@{
+    ViewData["Title"] = "تفاصيل الطلب";
+    var r = Model.RequestData;
+
+    var statusClass = r.Status switch
+    {
+        RequestStatus.Approved => "bg-success",
+        RequestStatus.Rejected => "bg-danger",
+        RequestStatus.InProgress => "bg-info text-dark",
+        _ => "bg-primary"
+    };
+}
+
+<div class="page-header animate-in">
+    <div>
+        <h2><i class="bi bi-file-earmark-text me-2"></i> تفاصيل الطلب #@r.Id</h2>
+        <p class="subtitle">عرض بيانات الطالب والبيانات التخصصية للطلب</p>
+    </div>
+    <a href="/Index" class="btn-action" style="padding: 10px 20px; text-decoration:none;">
+        <i class="bi bi-arrow-right"></i> العودة للرئيسية
+    </a>
+</div>
+
+<div class="row">
+    <div class="col-md-5">
+        <div class="content-card animate-in mb-4">
+            <div class="card-top" style="background: var(--primary); border-radius: 16px 16px 0 0; padding: 15px;">
+                <h5 style="color: #fff; margin: 0;"><i class="bi bi-info-circle me-2"></i> بيانات الطالب والطلب</h5>
+            </div>
+            <div style="padding: 24px;">
+                <p><strong>اسم الطالب:</strong> @r.Student?.FullName</p>
+                <p><strong>الرقم الجامعي:</strong> @r.Student?.UniversityId</p>
+                <p><strong>نوع الطلب:</strong> <span class="badge bg-light text-dark border">@r.RequestType</span></p>
+                <p><strong>الحالة الحالية:</strong> <span class="badge @statusClass">@r.Status</span></p>
+
+                <hr>
+
+                @* --- القسم الجديد: عرض البيانات الديناميكية بناءً على نوع الطلب --- *@
+                @if (r.RequestType == "تغيير تخصص" && Model.ChangeMajorInfo != null)
+                {
+                    <div class="p-3 mb-3 border rounded-3 bg-primary bg-opacity-10">
+                        <h6 class="fw-bold text-primary mb-3"><i class="bi bi-arrow-left-right me-2"></i> تفاصيل تغيير التخصص</h6>
+                        <div class="mb-2">
+                            <small class="text-muted d-block">القسم الحالي:</small>
+                            <strong>@Model.ChangeMajorInfo.CurrentDepartment</strong>
+                        </div>
+                        <div>
+                            <small class="text-muted d-block">القسم المطلوب:</small>
+                            <strong class="text-success">@Model.ChangeMajorInfo.TargetDepartment</strong>
+                        </div>
+                    </div>
+                }
+                else if (r.RequestType == "إيقاف قيد" && Model.StopEnrollmentInfo != null)
+                {
+                    <div class="p-3 mb-3 border rounded-3 bg-warning bg-opacity-10">
+                        <h6 class="fw-bold text-dark mb-3"><i class="bi bi-pause-circle me-2"></i> تفاصيل إيقاف القيد</h6>
+                        <div class="mb-2">
+                            <small class="text-muted d-block">العام الدراسي:</small>
+                            <strong>@Model.StopEnrollmentInfo.AcademicYear</strong>
+                        </div>
+                        <div>
+                            <small class="text-muted d-block">الفصل الدراسي:</small>
+                            <strong>@Model.StopEnrollmentInfo.Semester</strong>
+                        </div>
+                    </div>
+                }
+                @* ----------------------------------------------------------- *@
+
+                <p><strong>وصف/سبب الطلب:</strong><br> @r.Description</p>
+
+                @if (!string.IsNullOrEmpty(r.AdminComment))
+                {
+                    <div class="mt-3 p-2 border-start border-4 border-info bg-light">
+                        <strong>ملاحظات الإدارة:</strong><br>
+                        <small class="text-muted">@r.AdminComment</small>
+                    </div>
+                }
+
+                @if (r.Status == RequestStatus.Approved && !string.IsNullOrEmpty(r.DocumentPath))
+                {
+                    <div class="mt-3 p-3 border border-success rounded-3 bg-success bg-opacity-10">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div>
+                                <i class="bi bi-file-earmark-check-fill text-success fs-4 me-2"></i>
+                                <strong class="text-success">الوثيقة جاهزة للتحميل</strong>
+                            </div>
+                            <a href="@r.DocumentPath" download class="btn btn-success btn-sm rounded-3">
+                                <i class="bi bi-download me-1"></i> تحميل PDF
+                            </a>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="content-card animate-in">
+            <div class="card-top" style="background: #1e293b; border-radius: 16px 16px 0 0; padding: 15px;">
+                <h5 style="color: #fff; margin: 0;"><i class="bi bi-shield-check me-2"></i> إجراءات النظام</h5>
+            </div>
+            <div style="padding: 24px;">
+                @if (r.Status == RequestStatus.Pending)
+                {
+                    <form method="post" asp-page-handler="UpdateStatus" asp-route-id="@r.Id">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small">إضافة ملاحظات (تظهر للطالب):</label>
+                            <textarea name="adminComment" class="form-control" rows="3" placeholder="اكتب سبب القبول أو الرفض هنا..."></textarea>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" name="status" value="Approved" class="btn btn-success rounded-3">
+                                <i class="bi bi-check-circle me-1"></i> قبول واعتماد الطلب
+                            </button>
+
+                            <button type="submit" name="status" value="Rejected" class="btn btn-danger rounded-3">
+                                <i class="bi bi-x-circle me-1"></i> رفض الطلب
+                            </button>
+                        </div>
+                    </form>
+                }
+                else
+                {
+                    <div class="text-center py-4">
+                        <div class="mb-3">
+                            <i class="bi bi-lock-fill text-muted display-4"></i>
+                        </div>
+                        <h6 class="fw-bold">تمت معالجة الطلب مسبقاً</h6>
+                        <p class="text-muted small">هذا الطلب في حالة <strong>(@r.Status)</strong></p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-7">
+        <div class="content-card animate-in" style="height: 100%;">
+            <div class="card-top" style="background: #64748b; border-radius: 16px 16px 0 0; padding: 15px; display: flex; justify-content: space-between; align-items: center;">
+                <h5 style="color: #fff; margin: 0;"><i class="bi bi-file-earmark-pdf me-2"></i> المستندات المرفقة</h5>
+                @if (!string.IsNullOrEmpty(r.AttachmentUrl))
+                {
+                    <div>
+                        <a href="@r.AttachmentUrl" download class="btn btn-sm btn-light me-2"><i class="bi bi-download"></i> تنزيل</a>
+                        <a href="@r.AttachmentUrl" target="_blank" class="btn btn-sm btn-light"><i class="bi bi-box-arrow-up-right"></i> فتح</a>
+                    </div>
+                }
+            </div>
+            <div class="d-flex align-items-center justify-content-center" style="min-height: 500px; background: #1e293b; border-radius: 0 0 16px 16px; overflow: hidden;">
+                @if (!string.IsNullOrEmpty(r.AttachmentUrl))
+                {
+                    var ext = System.IO.Path.GetExtension(r.AttachmentUrl).ToLower();
+                    if (ext == ".jpg" || ext == ".jpeg" || ext == ".png" || ext == ".gif")
+                    {
+                        <img src="@r.AttachmentUrl" class="img-fluid" alt="مرفق الطلب" style="max-height: 700px; object-fit: contain;" />
+                    }
+                    else
+                    {
+                        <iframe src="@r.AttachmentUrl" width="100%" height="700px" style="border: none;"></iframe>
+                    }
+                }
+                else
+                {
+                    <div class="text-white text-center p-5">
+                        <i class="bi bi-file-earmark-x d-block display-1 mb-3 opacity-50"></i>
+                        <p>لا يوجد ملف مرفق لهذا الطلب</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

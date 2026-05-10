@@ -1,0 +1,201 @@
+@page
+@model University.Web.Pages.IndexModel
+@using University.Domain.Enums
+@{
+    ViewData["Title"] = "لوحة التحكم";
+}
+<div class="page-header animate-in">
+    <div>
+        <h2><i class="bi bi-grid-1x2-fill me-2 text-primary"></i> لوحة التحكم</h2>
+        <p class="subtitle text-muted">إدارة طلبات شؤون الطلاب والمراقبة الفورية</p>
+    </div>
+    @* <button class="btn-add" data-bs-toggle="modal" data-bs-target="#addRequestModal">
+        <i class="bi bi-plus-lg"></i> إضافة طلب جديد
+    </button> *@
+</div>
+
+<div class="summary-cards mb-4">
+    <a asp-page="./Index" asp-route-status="" asp-route-searchTerm="@Model.SearchTerm" asp-route-type="@Model.RequestTypeFilter"
+       class="text-decoration-none summary-card animate-in @(string.IsNullOrEmpty(Model.CurrentFilter) ? "active-filter" : "")">
+        <div class="card-icon total"><i class="bi bi-collection-fill"></i></div>
+        <div class="card-info"><h3>@Model.TotalCount</h3><p>الكل</p></div>
+    </a>
+    <a asp-page="./Index" asp-route-status="Pending" asp-route-searchTerm="@Model.SearchTerm" asp-route-type="@Model.RequestTypeFilter"
+       class="text-decoration-none summary-card animate-in @(Model.CurrentFilter == "Pending" ? "active-filter" : "")">
+        <div class="card-icon pending"><i class="bi bi-hourglass-split"></i></div>
+        <div class="card-info"><h3>@Model.PendingCount</h3><p>قيد الانتظار</p></div>
+    </a>
+    <a asp-page="./Index" asp-route-status="Approved" asp-route-searchTerm="@Model.SearchTerm" asp-route-type="@Model.RequestTypeFilter"
+       class="text-decoration-none summary-card animate-in @(Model.CurrentFilter == "Approved" ? "active-filter" : "")">
+        <div class="card-icon approved"><i class="bi bi-check-circle-fill"></i></div>
+        <div class="card-info"><h3>@Model.ApprovedCount</h3><p>مقبولة</p></div>
+    </a>
+    <a asp-page="./Index" asp-route-status="Rejected" asp-route-searchTerm="@Model.SearchTerm" asp-route-type="@Model.RequestTypeFilter"
+       class="text-decoration-none summary-card animate-in @(Model.CurrentFilter == "Rejected" ? "active-filter" : "")">
+        <div class="card-icon rejected"><i class="bi bi-x-circle-fill"></i></div>
+        <div class="card-info"><h3>@Model.RejectedCount</h3><p>مرفوضة</p></div>
+    </a>
+</div>
+
+<div class="content-card animate-in mb-4 shadow-sm border-0">
+    <div class="card-body p-3">
+        <form method="get" class="row g-2 align-items-end">
+            <input type="hidden" name="status" value="@Model.CurrentFilter" />
+
+            <div class="col-md-5">
+                <label class="form-label small fw-bold text-muted">البحث عن طالب</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-light border-0"><i class="bi bi-search"></i></span>
+                    <input type="text" name="searchTerm" class="form-control border-0 bg-light shadow-none"
+                           placeholder="الاسم أو الرقم الجامعي..." value="@Model.SearchTerm">
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label small fw-bold text-muted">نوع الطلب</label>
+                <select name="type" class="form-select border-0 bg-light shadow-none">
+                    <option value="">كل الأنواع</option>
+                    <! @* يمكن جعل هذه الخيارات ديناميكية لاحقاً *@ >
+                    <option value="تأجيل دراسة">تأجيل دراسة</option>
+                    <option value="تغيير تخصص">تغيير تخصص</option>
+                    <option value="إفادة طالب">إفادة طالب</option>
+                </select>
+            </div>
+
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary w-100 fw-bold">تصفية</button>
+                <a asp-page="./Index" class="btn btn-light border w-50"><i class="bi bi-arrow-clockwise"></i></a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="content-card animate-in shadow-sm border-0">
+    <div class="table-responsive p-0">
+        <table class="custom-table w-100">
+            <thead>
+                <tr>
+                    <th>رقم الطلب</th>
+                    <th>اسم الطالب</th>
+                    <th>نوع الطلب</th>
+                    <th>الحالة</th>
+                    <th>التاريخ</th>
+                    <th class="text-center">الإجراء</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.RecentRequests.Any())
+                {
+                    foreach (var request in Model.RecentRequests)
+                    {
+                        var (statusClass, statusText) = request.Status switch
+                        {
+                            RequestStatus.Approved => ("approved", "مقبول"),
+                            RequestStatus.Rejected => ("rejected", "مرفوض"),
+                            _ => ("pending", "قيد الانتظار")
+                        };
+
+                        <tr>
+                            <td><span class="fw-bold">#@request.Id</span></td>
+                            <td>
+                                <div class="d-flex flex-column">
+                                    <span class="fw-bold">@request.Student?.FullName</span>
+                                    <small class="text-muted">ID: @request.Student?.UniversityId</small>
+                                </div>
+                            </td>
+                            <td><span class="badge bg-light text-dark border">@request.RequestType</span></td>
+                            <td>
+                                <span class="status-pill @statusClass">
+                                    <i class="bi bi-circle-fill" style="font-size: 0.5rem;"></i> @statusText
+                                </span>
+                            </td>
+                            <td class="text-muted">@request.CreatedAt.ToString("yyyy/MM/dd")</td>
+                            <td class="text-center">
+                                <div class="d-flex gap-2 justify-content-center">
+                                    <a asp-page="/Details" asp-route-id="@request.Id" class="btn-action">
+                                        <i class="bi bi-eye"></i> عرض
+                                    </a>
+
+                                    @* --- التعديل الجديد هنا --- *@
+                                    @if (!string.IsNullOrEmpty(request.DocumentPath))
+                                    {
+                                        <a href="@request.DocumentPath" target="_blank" class="btn btn-sm btn-outline-danger shadow-sm d-flex align-items-center gap-1" style="border-radius: 8px; font-size: 0.8rem;">
+                                            <i class="bi bi-file-earmark-pdf-fill"></i> الوثيقة
+                                        </a>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="6" class="text-center py-5 text-muted">
+                            <i class="bi bi-search fs-1 d-block mb-2"></i>
+                            لا توجد نتائج تطابق بحثك
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="addRequestModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content shadow border-0" style="border-radius: 20px;">
+            <form method="post" asp-page-handler="AddRequest" enctype="multipart/form-data">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold">إضافة طلب جديد</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">اختر الطالب</label>
+                        <select asp-for="Input.StudentId" class="form-select border-0 bg-light shadow-none" asp-items="Model.StudentList" required>
+                            <option value="">-- ابحث عن الطالب --</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">نوع الطلب</label>
+                        <select asp-for="Input.RequestType" class="form-select border-0 bg-light shadow-none" required>
+                            <option value="تأجيل دراسة">تأجيل دراسة</option>
+                            <option value="تغيير تخصص">تغيير تخصص</option>
+                            <option value="إفادة طالب">إفادة طالب</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">الوصف</label>
+                        <textarea asp-for="Input.Description" class="form-control border-0 bg-light shadow-none" rows="3" required></textarea>
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label small fw-bold text-muted">المرفقات</label>
+                        <input type="file" asp-for="Input.File" class="form-control border-0 bg-light shadow-none" accept=".pdf,image/*" />
+                    </div>
+                </div>
+                <div class="modal-footer border-0 p-4 pt-0">
+                    <button type="submit" class="btn btn-primary w-100 py-2 fw-bold" style="border-radius: 12px;">حفظ وإرسال الطلب</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+    .active-filter {
+        border: 2px solid #2563eb !important;
+        transform: scale(1.05);
+        background-color: rgba(37, 99, 235, 0.05);
+    }
+
+    .summary-card {
+        cursor: pointer;
+        transition: 0.3s;
+        border: 1px solid transparent;
+    }
+
+        .summary-card:hover {
+            transform: translateY(-5px);
+        }
+</style>

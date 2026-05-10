@@ -1,0 +1,127 @@
+﻿@page
+@using University.Web.Pages.Admin
+@model ManageUsersModel
+@{
+    ViewData["Title"] = "إدارة الحسابات";
+}
+
+<div class="container-fluid py-4 px-5">
+    <div class="d-flex justify-content-between align-items-center mb-5 bg-white p-4 shadow-sm" style="border-radius: 15px; border-right: 5px solid #0d6efd;">
+        <div>
+            <h2 class="fw-bold mb-1">إدارة مستخدمي المنظومة</h2>
+            <p class="text-muted mb-0">يمكنك التحكم في صلاحيات الوصول، تعديل البيانات أو حذف الحسابات</p>
+        </div>
+        <a asp-page="/Admin/AddEmployee" class="btn btn-primary btn-lg rounded-pill px-4 shadow">
+            <i class="bi bi-person-plus-fill me-2"></i> إضافة موظف جديد
+        </a>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm mb-4 text-end" role="alert" style="border-radius: 15px; border-right: 5px solid #198754;">
+            <i class="bi bi-check-circle-fill me-2"></i>
+            <strong>تم بنجاح!</strong> @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="card border-0 shadow-sm" style="border-radius: 20px; overflow: hidden;">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 text-end">
+                    <thead class="bg-light">
+                        <tr class="text-secondary" style="height: 60px;">
+                            <th class="px-4">المستخدم</th>
+                            <th>اسم الدخول (Username)</th>
+                            <th>الرقم الوظيفي</th>
+                            <th>القسم / المسمى</th>
+                            <th>الصلاحية</th>
+                            <th class="text-center">إجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var user in Model.UsersList)
+                        {
+                            <tr style="height: 80px; border-bottom: 1px solid #f8f9fa;">
+                                <td class="px-4">
+                                    <div class="d-flex align-items-center">
+                                        <div class="rounded-circle bg-primary bg-opacity-10 d-flex align-items-center justify-content-center text-primary fw-bold me-3" style="width: 45px; height: 45px;">
+                                            @user.FullName.Substring(0, 1)
+                                        </div>
+                                        <div>
+                                            <div class="fw-bold">@user.FullName</div>
+                                            <small class="text-muted">ID: #@user.Id</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <code class="bg-light px-2 py-1 rounded text-primary">@@@user.Username</code>
+                                </td>
+                                <td>
+                                    <span class="badge bg-light text-dark border">@user.EmployeeId</span>
+                                </td>
+                                <td>
+                                    <div class="fw-bold text-dark">@user.Department</div>
+                                    <div class="small text-muted">@user.JobTitle</div>
+                                </td>
+                                <td>
+                                    @if (user.Role == "Admin")
+                                    {
+                                        <span class="badge rounded-pill bg-danger-subtle text-danger px-3">
+                                            <i class="bi bi-shield-check me-1"></i> مدير نظام
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge rounded-pill bg-info-subtle text-info px-3">
+                                            <i class="bi bi-person me-1"></i> موظف
+                                        </span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    <div class="btn-group shadow-sm rounded-pill overflow-hidden">
+                                        <a asp-page="/Admin/EditUser" asp-route-id="@user.Id" class="btn btn-white text-primary border-end" title="تعديل">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </a>
+                                        <form method="post" asp-page-handler="Delete" asp-route-id="@user.Id" onsubmit="return confirm('هل أنت متأكد من حذف هذا المستخدم نهائياً؟')" class="d-inline">
+                                            <button class="btn btn-white text-danger" title="حذف">
+                                                <i class="bi bi-trash3-fill"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* الستايل كما هو */
+    body {
+        background-color: #f4f7f6;
+    }
+
+    .table thead th {
+        font-weight: 700;
+        font-size: 0.9rem;
+        letter-spacing: 0.5px;
+    }
+
+    .btn-white {
+        background: white;
+        border: 1px solid #eee;
+    }
+
+        .btn-white:hover {
+            background: #f8f9fa;
+        }
+
+    .badge {
+        font-weight: 600;
+        padding: 0.5em 1em;
+    }
+</style>

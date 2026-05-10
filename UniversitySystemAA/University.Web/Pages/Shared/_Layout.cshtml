@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - نظام شؤون الطلاب</title>
+    <!-- Bootstrap RTL CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.rtl.min.css" />
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" />
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <!-- القائمة الجانبية (Sidebar) -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-icon">
+                <i class="bi bi-mortarboard-fill"></i>
+            </div>
+            <div>
+                <div class="brand-text">شؤون الطلاب</div>
+                <div class="brand-sub">الجامعة الأماراتية الدولية</div>
+            </div>
+        </div>
+
+        <ul class="sidebar-nav">
+            <li class="nav-item">
+                <a class="nav-link @(ViewContext.RouteData.Values["page"]?.ToString() == "/Index" ? "active" : "")" href="/Index">
+                    <i class="bi bi-grid-1x2-fill"></i>
+                    لوحة التحكم
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link @(ViewContext.RouteData.Values["page"]?.ToString() == "/Requests" ? "active" : "")" href="/Requests">
+                    <i class="bi bi-inbox-fill"></i>
+                    إدارة الطلبات
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link @(ViewContext.RouteData.Values["Page"]?.ToString() == "/Chat" ? "active" : "")" asp-page="/Chat">
+                    <i class="bi bi-chat-dots-fill me-2"></i>
+                    <span>مركز المحادثات</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link @(ViewContext.RouteData.Values["page"]?.ToString() == "/Statistics" ? "active" : "")" href="/Statistics">
+                    <i class="bi bi-bar-chart-fill"></i>
+                    الإحصائيات
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link @(ViewContext.RouteData.Values["page"]?.ToString() == "/Profile" ? "active" : "")" href="/Profile">
+                    <i class="bi bi-person-fill"></i>
+                    الملف الشخصي
+                </a>
+            </li>
+            <!-- الروابط الخاصة بالآدمن -->
+            <li class="nav-item mt-3">
+                <span class="nav-label text-muted ms-3 small fw-bold">الإدارة</span>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link @(ViewContext.RouteData.Values["page"]?.ToString() == "/Admin/ManageUsers" ? "active" : "")" href="/Admin/ManageUsers">
+                    <i class="bi bi-people-fill"></i>
+                    المستخدمين
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link @(ViewContext.RouteData.Values["page"]?.ToString() == "/Admin/AddEmployee" ? "active" : "")" href="/Admin/AddEmployee">
+                    <i class="bi bi-person-plus-fill"></i>
+                    إضافة موظف
+                </a>
+            </li>
+        </ul>
+
+        <div class="sidebar-footer">
+            <a class="nav-link" href="/Login">
+                <i class="bi bi-box-arrow-right"></i>
+                تسجيل الخروج
+            </a>
+        </div>
+    </aside>
+
+    <!-- المحتوى الرئيسي (Main Content) -->
+    <main class="main-content">
+        @RenderBody()
+    </main>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
